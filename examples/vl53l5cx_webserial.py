@@ -53,12 +53,14 @@ print(f"Resolution: {settings['resolution']}")
 print(f"Rate: {settings['rate']} Hz")
 print("READY")
 
+
 def to_int(text: str) -> int:
     """Parse an integer like Arduino's String.toInt(), returning 0 if invalid."""
     try:
         return int(text)
     except ValueError:
         return 0
+
 
 def handle_command(command: str) -> None:
     """Handle a command string such as RATE:15 or RES:64."""
