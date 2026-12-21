@@ -242,7 +242,7 @@ class VL53L5CX:
             raise RuntimeError("Failed to find VL53L5CX")
 
         if firmware_path is None:
-            # Should support Windws and Linux paths
+            # Should support Windows and Linux paths
             sep = max(__file__.rfind("/"), __file__.rfind("\\"))
             firmware_path = __file__[: sep + 1] + "vl53l5cx_firmware.bin"
         try:
@@ -276,14 +276,14 @@ class VL53L5CX:
         for offset in range(0, len(view), self.chunk_size):
             self.register_accessor.write_register(
                 register + offset, view[offset : offset + self.chunk_size]
-                )
+            )
 
     def _read_multi(self, register: int, buf: bytearray) -> None:
         view = memoryview(buf)
         for offset in range(0, len(view), self.chunk_size):
             self.register_accessor.read_register(
                 register + offset, view[offset : offset + self.chunk_size]
-                )
+            )
 
     def _poll_for_answer(
         self, size: int, pos: int, register: int, mask: int, expected: int
