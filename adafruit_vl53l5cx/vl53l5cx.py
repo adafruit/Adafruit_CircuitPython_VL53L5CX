@@ -218,6 +218,7 @@ class VL53L5CX:
         i2c: I2C,
         address: int = _DEFAULT_ADDR,
         firmware_path: Optional[str] = None,
+        chunk_size: Optional[int] = _CHUNK,
     ) -> None:
         self._i2c = i2c
         self.register_accessor = I2CRegisterAccessor(
@@ -231,6 +232,8 @@ class VL53L5CX:
         self._offset_data = None
         self._xtalk_data = None
 
+        self.chunk_size = chunk_size
+
         self._page = 0x00
         device_id = self._device_id
         revision_id = self._revision_id
@@ -239,7 +242,9 @@ class VL53L5CX:
             raise RuntimeError("Failed to find VL53L5CX")
 
         if firmware_path is None:
-            firmware_path = f"{__file__.rsplit('/', 1)[0]}/vl53l5cx_firmware.bin"
+            # Should support Windows and Linux paths
+            sep = max(__file__.rfind("/"), __file__.rfind("\\"))
+            firmware_path = __file__[: sep + 1] + "vl53l5cx_firmware.bin"
         try:
             blob = open(firmware_path, "rb")
         except OSError as error:
@@ -268,13 +273,17 @@ class VL53L5CX:
 
     def _write_multi(self, register: int, data) -> None:
         view = memoryview(data)
-        for offset in range(0, len(view), _CHUNK):
-            self.register_accessor.write_register(register + offset, view[offset : offset + _CHUNK])
+        for offset in range(0, len(view), self.chunk_size):
+            self.register_accessor.write_register(
+                register + offset, view[offset : offset + self.chunk_size]
+            )
 
     def _read_multi(self, register: int, buf: bytearray) -> None:
         view = memoryview(buf)
-        for offset in range(0, len(view), _CHUNK):
-            self.register_accessor.read_register(register + offset, view[offset : offset + _CHUNK])
+        for offset in range(0, len(view), self.chunk_size):
+            self.register_accessor.read_register(
+                register + offset, view[offset : offset + self.chunk_size]
+            )
 
     def _poll_for_answer(
         self, size: int, pos: int, register: int, mask: int, expected: int
@@ -427,11 +436,11 @@ class VL53L5CX:
 
     def _upload_firmware(self, blob) -> None:
         # Stream the firmware from the file across pages 0x09, 0x0A and 0x0B
-        chunk = bytearray(_CHUNK)
+        chunk = bytearray(self.chunk_size)
         for page, size in ((0x09, 0x8000), (0x0A, 0x8000), (0x0B, 0x5000)):
             self._page = page
-            for offset in range(0, size, _CHUNK):
-                if blob.readinto(chunk) != _CHUNK:
+            for offset in range(0, size, self.chunk_size):
+                if blob.readinto(chunk) != self.chunk_size:
                     raise ValueError("VL53L5CX firmware file is truncated")
                 self.register_accessor.write_register(offset, chunk)
         self._page = 0x01
