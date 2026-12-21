@@ -242,12 +242,9 @@ class VL53L5CX:
             raise RuntimeError("Failed to find VL53L5CX")
 
         if firmware_path is None:
-            if "\\" in __file__: # Windows path
-                #firmware_path = f"{__file__.rsplit('\\', 1)[0]}\\vl53l5cx_firmware.bin"
-                temp_path = __file__.rsplit('\\', 1)[0]
-                firmware_path = rf'{temp_path}\vl53l5cx_firmware.bin'
-            else: # Unix path
-                firmware_path = f"{__file__.rsplit('/', 1)[0]}/vl53l5cx_firmware.bin"
+            # Trying to keep ruff happy
+            sep = max(__file__.rfind("/"), __file__.rfind("\\"))
+            firmware_path = __file__[:sep + 1] + "vl53l5cx_firmware.bin"
         try:
             blob = open(firmware_path, "rb")
         except OSError as error:
